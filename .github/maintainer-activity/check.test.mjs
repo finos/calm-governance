@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { addMonths, parseExemptions, parseRoster, run } from './check.mjs';
@@ -274,6 +275,11 @@ describe('addMonths', () => {
 });
 
 describe('parseRoster', () => {
+    it('reads every maintainer in MAINTAINERS.md', () => {
+        const roster = readFileSync(new URL('../../MAINTAINERS.md', import.meta.url), 'utf8');
+        assert.equal(parseRoster(roster).length, roster.match(/^\|\s*@/gm).length);
+    });
+
     it('reads only the rows of the Current maintainers table', () => {
         assert.deepEqual(
             parseRoster(ROSTER).map((m) => m.login),
