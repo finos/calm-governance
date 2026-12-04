@@ -111,20 +111,51 @@ function createApi(token, fetchImpl) {
     };
 }
 
+const REVIEW_FIELDS = 'author { login } submittedAt url';
+const COMMIT_FIELDS = 'commit { authoredDate committedDate author { user { login } } committer { user { login } } }';
+
 const PULL_REQUESTS = `query($o: String!, $n: String!, $c: String) {
   repository(owner: $o, name: $n) {
     pullRequests(first: 25, after: $c, orderBy: {field: UPDATED_AT, direction: DESC}) {
       pageInfo { hasNextPage endCursor }
       nodes {
         number url updatedAt mergedAt mergedBy { login }
-        reviews(last: 100) { nodes { author { login } submittedAt url } }
-        commits(last: 100) { nodes { commit {
-          authoredDate committedDate author { user { login } } committer { user { login } }
-        } } }
+        reviews(last: 100) { pageInfo { hasPreviousPage startCursor } nodes { ${REVIEW_FIELDS} } }
+        commits(last: 100) { pageInfo { hasPreviousPage startCursor } nodes { ${COMMIT_FIELDS} } }
       }
     }
   }
 }`;
+
+// The older pages of one pull request's reviews or commits, for a pull request with more than 100.
+const OLDER = Object.fromEntries(
+    Object.entries({ reviews: REVIEW_FIELDS, commits: COMMIT_FIELDS }).map(([field, fields]) => [
+        field,
+        `query($o: String!, $n: String!, $num: Int!, $c: String) {
+  repository(owner: $o, name: $n) { pullRequest(number: $num) {
+    connection: ${field}(last: 100, before: $c) { pageInfo { hasPreviousPage startCursor } nodes { ${fields} } }
+  } }
+}`,
+    ]),
+);
+
+const latestDate = (...dates) => dates.filter(Boolean).sort().at(-1) ?? '';
+const NODE_DATE = {
+    reviews: (node) => latestDate(node.submittedAt),
+    commits: (node) => latestDate(node.commit.authoredDate, node.commit.committedDate),
+};
+
+// Yields the nodes of a review or commit connection, and reads older pages while the oldest node
+// read is still after the cutoff. Nodes come oldest first.
+async function* inWindow(api, owner, name, number, field, connection, cutoff) {
+    for (;;) {
+        yield* connection.nodes;
+        const oldest = connection.nodes[0];
+        if (!connection.pageInfo.hasPreviousPage || !oldest || NODE_DATE[field](oldest).slice(0, 10) < cutoff) return;
+        const variables = { o: owner, n: name, num: number, c: connection.pageInfo.startCursor };
+        connection = (await api.graphql(OLDER[field], variables)).repository.pullRequest.connection;
+    }
+}
 
 // Every source in GOVERNANCE.md's definition: commits (default branch and pull request
 // branches), issue and pull request comments, review comments, reviews, merges, and authored
@@ -163,8 +194,10 @@ async function collectActivity(api, repos, cutoff) {
             const { pullRequests } = (await api.graphql(PULL_REQUESTS, { o: owner, n: name, c: cursor })).repository;
             for (const pr of pullRequests.nodes) {
                 add(pr.mergedBy?.login, pr.mergedAt, 'merge', pr.url);
-                for (const r of pr.reviews.nodes) add(r.author?.login, r.submittedAt, 'review', r.url ?? pr.url);
-                for (const { commit } of pr.commits.nodes) {
+                for await (const r of inWindow(api, owner, name, pr.number, 'reviews', pr.reviews, cutoff)) {
+                    add(r.author?.login, r.submittedAt, 'review', r.url ?? pr.url);
+                }
+                for await (const { commit } of inWindow(api, owner, name, pr.number, 'commits', pr.commits, cutoff)) {
                     add(commit.author?.user?.login, commit.authoredDate, 'commit', pr.url);
                     add(commit.committer?.user?.login, commit.committedDate, 'commit', pr.url);
                 }

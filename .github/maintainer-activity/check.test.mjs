@@ -22,6 +22,7 @@ const ROSTER = `# Maintainers
 | @commit-i       | Ida Pusher    | Org          | i@example.com |
 | @author-j       | Jo Writer     | Org          | j@example.com |
 | @merge-k        | Kit Merger    | Org          | k@example.com |
+| @early-l        | Lee Early     | Org          | l@example.com |
 
 ## Updating this file
 
@@ -60,14 +61,16 @@ const notice = (number, login, state, createdAt, closedAt) => ({
     html_url: `https://github.com/finos/calm-governance/issues/${number}`,
 });
 
-const pr = (number, updatedAt, { reviews = [], commits = [], mergedBy = null, mergedAt = null } = {}) => ({
+const FIRST_PAGE = { hasPreviousPage: false, startCursor: null };
+
+const pr = (number, updatedAt, { reviews = [], commits = [], mergedBy = null, mergedAt = null, olderCommits = null } = {}) => ({
     number,
     url: `https://github.com/finos/architecture-as-code/pull/${number}`,
     updatedAt,
     mergedAt,
     mergedBy,
-    reviews: { nodes: reviews },
-    commits: { nodes: commits },
+    reviews: { pageInfo: FIRST_PAGE, nodes: reviews },
+    commits: { pageInfo: olderCommits ? { hasPreviousPage: true, startCursor: olderCommits } : FIRST_PAGE, nodes: commits },
 });
 
 // GitHub as the check sees it on 2026-12-04 (cutoff 2026-09-04). Each active maintainer
@@ -122,7 +125,9 @@ function world() {
                 null: {
                     pageInfo: { hasNextPage: true, endCursor: 'c1' },
                     nodes: [
+                        // More than 100 commits: the first page holds only the newest.
                         pr(5, '2026-11-30T10:00:00Z', {
+                            olderCommits: 'p1',
                             commits: [
                                 {
                                     commit: {
@@ -153,6 +158,21 @@ function world() {
                 },
             },
         },
+        olderPages: {
+            'architecture-as-code#5 commits p1': {
+                pageInfo: FIRST_PAGE,
+                nodes: [
+                    {
+                        commit: {
+                            authoredDate: '2026-09-20T10:00:00Z',
+                            committedDate: '2026-09-20T10:00:00Z',
+                            author: { user: { login: 'early-l' } },
+                            committer: { user: null },
+                        },
+                    },
+                ],
+            },
+        },
         fail: () => false,
     };
 }
@@ -169,6 +189,13 @@ function fakeGitHub(state) {
         const method = init.method ?? 'GET';
         const body = init.body ? JSON.parse(init.body) : undefined;
         if (state.fail(method, pathname)) return json({ message: 'API rate limit exceeded' }, 403);
+
+        if (method === 'POST' && pathname === '/graphql' && body.query.includes('pullRequest(number')) {
+            const field = body.query.includes('connection: commits') ? 'commits' : 'reviews';
+            const page = state.olderPages[`${body.variables.n}#${body.variables.num} ${field} ${body.variables.c}`];
+            if (!page) return json({ message: `Unexpected page ${JSON.stringify(body.variables)} ${field}` }, 500);
+            return json({ data: { repository: { pullRequest: { connection: page } } } });
+        }
 
         if (method === 'POST' && pathname === '/graphql') {
             const repo = state.graphql[body.variables.n] ?? {};
@@ -250,7 +277,7 @@ describe('parseRoster', () => {
     it('reads only the rows of the Current maintainers table', () => {
         assert.deepEqual(
             parseRoster(ROSTER).map((m) => m.login),
-            ['active-a', 'active-b', 'active-c', 'quiet-d', 'notice-e', 'closed-f', 'exempt-g', 'review-h', 'commit-i', 'author-j', 'merge-k'],
+            ['active-a', 'active-b', 'active-c', 'quiet-d', 'notice-e', 'closed-f', 'exempt-g', 'review-h', 'commit-i', 'author-j', 'merge-k', 'early-l'],
         );
     });
 
@@ -365,7 +392,7 @@ describe('run', () => {
         state.graphql = {};
         const { github, result } = runWith(state);
 
-        await assert.rejects(result, /4 of 11/);
+        await assert.rejects(result, /5 of 12/);
         assert.deepEqual(github.writes, []);
     });
 });
