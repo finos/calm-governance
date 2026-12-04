@@ -26,12 +26,47 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
-    check:
-        name: maintainer-activity-check
+    # Read-only. Its summary shows what the next live run raises.
+    dry-run:
+        name: maintainer-activity-check (dry run)
+        if: github.event_name == 'pull_request'
         runs-on: ubuntu-latest
         timeout-minutes: 30
+        permissions:
+            contents: read
+            issues: read
+        steps:
+            - name: Harden Runner
+              uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2
+              with:
+                  egress-policy: audit
+
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+              with:
+                  persist-credentials: false
+
+            - name: Setup Node.js
+              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+              with:
+                  node-version: '26'
+
+            - name: Test
+              run: node --test '.github/maintainer-activity/*.test.mjs'
+
+            - name: Check maintainer activity
+              run: node .github/maintainer-activity/check.mjs
+              env:
+                  GITHUB_TOKEN: ${{ github.token }}
+                  NOTICE_REPO: finos/calm-governance
+                  DRY_RUN: 'true'
+
+    check:
+        name: maintainer-activity-check
         # Forks do not raise notices.
-        if: github.event_name == 'pull_request' || github.repository == 'finos/calm-governance'
+        if: github.event_name != 'pull_request' && github.repository == 'finos/calm-governance'
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
         permissions:
             contents: read
             issues: write
@@ -54,10 +89,9 @@ jobs:
             - name: Test
               run: node --test '.github/maintainer-activity/*.test.mjs'
 
-            # A pull request run is always a dry run: its summary shows what the next live run does.
             - name: Check maintainer activity
               run: node .github/maintainer-activity/check.mjs
               env:
                   GITHUB_TOKEN: ${{ github.token }}
                   NOTICE_REPO: finos/calm-governance
-                  DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || github.event_name == 'workflow_dispatch' && !inputs.dry_run && 'false' || 'true' }}
+                  DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || !inputs.dry_run && 'false' || 'true' }}
