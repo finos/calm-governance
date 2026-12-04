@@ -51,14 +51,22 @@ A Maintainer MAY be removed due to inactivity or by their own request, subject t
 
 #### Removal Due to Inactivity
 
-A Maintainer is considered inactive if they have had no commits and no involvement in any issue or pull request discussions for a period of **3 months** or more.
+A Maintainer is considered inactive if they have had no commits and no involvement in any issue or pull request discussions in any of the project's repositories for a period of **3 months** or more.
 
-1. A Maintainer MUST raise a GitHub issue proposing the removal, clearly stating the reason (e.g., period of inactivity) and tagging the inactive Maintainer.
-2. The inactive Maintainer SHALL be notified via the issue and any other known contact methods (e.g., email).
+A scheduled [maintainer activity check](.github/maintainer-activity/README.md) runs on the first day of each month. It checks each Maintainer in [MAINTAINERS.md](MAINTAINERS.md) against this definition and records the result in an issue in this repository.
+
+1. The maintainer activity check MUST raise a GitHub issue proposing the removal of each inactive Maintainer, stating the reason and tagging the inactive Maintainer. A Maintainer MAY also raise such an issue.
+2. The inactive Maintainer SHALL be notified via the issue. The issue SHALL be added to the agenda of the next Office Hours meeting. After that meeting, a Maintainer SHALL notify the inactive Maintainer by email or any other known contact method.
 3. A minimum notice period of **4 weeks** MUST be observed from the date the issue is raised before any vote on removal may occur.
 4. During the notice period, the inactive Maintainer MAY respond to the issue to contest the removal or indicate their intent to resume activity.
 5. After the notice period, if the Maintainer has not responded or resumed activity, the remaining Maintainers SHALL vote on removal according to the Maintainer Voting process above.
 6. If the Maintainer resumes meaningful activity during the notice period, the removal issue SHOULD be closed without a vote.
+
+The maintainer activity check does not raise an issue for a Maintainer who:
+
+* has an open removal issue;
+* had a removal issue closed less than 3 months ago; or
+* is listed in the check's exemptions file, for example because they take part in project meetings, which GitHub does not record. A change to the exemptions file is made by pull request and needs the approval of a Maintainer.
 
 #### Reinstatement
 
