@@ -1,7 +1,8 @@
 # Maintainer activity check
 
 The workflow [`maintainer-activity-check.yml`](../workflows/maintainer-activity-check.yml) runs
-`check.mjs` at 09:00 UTC on the first day of each month. It applies "Removal Due to Inactivity" in
+`check.mjs` at 06:00 UTC on the first day of each month, before the daily Office Hours agenda job in
+`finos/architecture-as-code` at 07:00 UTC. It applies "Removal Due to Inactivity" in
 [GOVERNANCE.md](../../GOVERNANCE.md#removal-due-to-inactivity).
 
 ## What it does
