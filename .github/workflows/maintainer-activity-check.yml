@@ -1,0 +1,89 @@
+name: Maintainer Activity Check
+
+# Applies "Removal Due to Inactivity" in GOVERNANCE.md once a month.
+# See .github/maintainer-activity/README.md.
+
+permissions:
+    contents: read
+
+on:
+    schedule:
+        - cron: '0 6 1 * *'
+    workflow_dispatch:
+        inputs:
+            dry_run:
+                description: 'Dry run: write the result to the run summary, raise no issues'
+                type: boolean
+                default: true
+    pull_request:
+        paths:
+            - '.github/maintainer-activity/**'
+            - '.github/workflows/maintainer-activity-check.yml'
+            - 'MAINTAINERS.md'
+
+concurrency:
+    group: maintainer-activity-check-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+    cancel-in-progress: false
+
+jobs:
+    # Tests only. A live check on a pull request would make its result public before the notices.
+    test:
+        name: maintainer-activity-check (tests)
+        if: github.event_name == 'pull_request'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+        steps:
+            - name: Harden Runner
+              uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2
+              with:
+                  egress-policy: audit
+
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+              with:
+                  persist-credentials: false
+
+            - name: Setup Node.js
+              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+              with:
+                  node-version: '26'
+
+            - name: Test
+              run: node --test '.github/maintainer-activity/*.test.mjs'
+
+    check:
+        name: maintainer-activity-check
+        # Forks do not raise notices.
+        if: github.event_name != 'pull_request' && github.repository == 'finos/calm-governance'
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        permissions:
+            contents: read
+            issues: write
+        steps:
+            - name: Harden Runner
+              uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2
+              with:
+                  egress-policy: audit
+
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+              with:
+                  persist-credentials: false
+
+            - name: Setup Node.js
+              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+              with:
+                  node-version: '26'
+
+            - name: Test
+              run: node --test '.github/maintainer-activity/*.test.mjs'
+
+            - name: Check maintainer activity
+              run: node .github/maintainer-activity/check.mjs
+              env:
+                  GITHUB_TOKEN: ${{ github.token }}
+                  NOTICE_REPO: finos/calm-governance
+                  DRY_RUN: ${{ github.event_name == 'schedule' && 'false' || !inputs.dry_run && 'false' || 'true' }}
