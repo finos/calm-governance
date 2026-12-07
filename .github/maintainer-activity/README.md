@@ -24,7 +24,7 @@ A workflow in `finos/architecture-as-code` adds each open notice to the agenda o
 
 | The Maintainer | Reason |
 |---|---|
-| Has an open removal notice | One notice at a time |
+| Has an open removal notice, with the label `maintainer-inactivity` | One notice at a time. The check ignores an issue without the label. Add the label to a notice that you raise by hand |
 | Had a removal notice closed less than 3 months ago | The Maintainers closed it. The next check is 3 months after that date |
 | Is in `exemptions.json`, with `until` on or after today | Activity that GitHub does not record, for example in project meetings |
 

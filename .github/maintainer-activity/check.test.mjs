@@ -58,7 +58,7 @@ const notice = (number, login, state, createdAt, closedAt) => ({
     created_at: createdAt,
     closed_at: closedAt,
     user: { login: 'someone-else', type: 'User' },
-    labels: [],
+    labels: [{ name: 'maintainer-inactivity' }],
     html_url: `https://github.com/finos/calm-governance/issues/${number}`,
 });
 
@@ -82,6 +82,8 @@ function world() {
         issues: [
             notice(11, 'closed-f', 'closed', '2026-10-03T09:00:00Z', '2026-10-15T12:00:00Z'),
             notice(20, 'notice-e', 'open', '2026-11-05T09:00:00Z', null),
+            // The notice title without the label: not a notice.
+            { ...notice(15, 'quiet-d', 'open', '2026-11-10T09:00:00Z', null), labels: [] },
         ],
         pages: {
             '/repos/finos/architecture-as-code/issues/comments': [

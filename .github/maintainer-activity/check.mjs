@@ -215,7 +215,8 @@ async function collectActivity(api, repos, cutoff) {
 function findNotices(issues) {
     const byLogin = new Map();
     for (const issue of issues) {
-        if (issue.pull_request) continue;
+        // Only users with triage access can add the label. Anybody can open an issue with the notice title.
+        if (issue.pull_request || !issue.labels?.some((l) => (l.name ?? l) === NOTICE_LABEL.name)) continue;
         const login = issue.title.match(NOTICE_TITLE)?.[1]?.toLowerCase();
         if (!login) continue;
         const entry = byLogin.get(login) ?? { open: null, lastClosed: null };
