@@ -3,7 +3,8 @@
 ## What this repository owns
 
 This is the governance home of the FINOS Architecture as Code project, also known as CALM. It holds
-no code. Every repository in the project defers to the documents here.
+no code except the maintainer activity check. Every repository in the project defers to the documents
+here.
 
 | Document | Owns | How it changes |
 |---|---|---|
@@ -13,6 +14,7 @@ no code. Every repository in the project defers to the documents here.
 | `CODE_OF_CONDUCT.md` | The Code of Conduct for every participant | Pull request |
 | `SECURITY.md`, `security-insights.yml` | How to report a vulnerability; the OpenSSF Security Insights data | Pull request. Bump `header.last-updated` in `security-insights.yml` with every edit |
 | `.github/ISSUE_TEMPLATE/meeting_minutes.yml` | Minutes of governance meetings, recorded as issues | Pull request |
+| `.github/maintainer-activity/`, `.github/workflows/maintainer-activity-check.yml` | The monthly check that applies "Removal Due to Inactivity" in `GOVERNANCE.md` (see its `README.md`) | Pull request. Test with `node --test '.github/maintainer-activity/*.test.mjs'`. A Maintainer must approve a change to `exemptions.json` |
 
 The FINOS Technical Charter, when published, is a PDF at the root of this repository and takes
 precedence over these documents.
