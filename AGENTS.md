@@ -25,7 +25,7 @@ precedence over these documents.
 |---|---|---|
 | [calm-governance](https://github.com/finos/calm-governance) | This repository | Governance, the Maintainer roster, project-wide contribution rules, the Code of Conduct |
 | [calm-schema](https://github.com/finos/calm-schema) | The CALM Meta Schema (`schema/`), its tests, `CHANGELOG.md`, the example interfaces. Published to npm as `@finos/calm-schema` and to `calm.finos.org` | Schema changes, schema releases, interface definitions |
-| [architecture-as-code](https://github.com/finos/architecture-as-code) | The tools: CLI, server, shared libraries, data models, widgets, CALM Hub and its UI, the VS Code extension, CALM Studio, CALM Guard, the docs site and CALM Lab | Tool changes, the documentation site, examples that the tools use |
+| [architecture-as-code](https://github.com/finos/architecture-as-code) | The tools: CLI, server, shared libraries, data models, widgets, CALM Hub and its UI, the VS Code extension, the docs site and CALM Lab | Tool changes, the documentation site, examples that the tools use |
 
 A change to a code repository's own `CONTRIBUTING.md` or `SECURITY.md` covers only what is specific
 to that repository. The project-wide rules stay here.
